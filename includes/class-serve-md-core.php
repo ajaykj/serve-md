@@ -80,7 +80,13 @@ final class Serve_MD_Core {
 		$post_id    = url_to_postid( $clean_url );
 
 		if ( $post_id > 0 ) {
-			return [ 'p' => $post_id, 'serve_md_format' => 'md' ];
+			// Pages must use `page_id`, not `p`. The `p` query var targets posts; with a page ID
+			// the main query stays non-singular and Markdown is never served (404 HTML).
+			$post_type = get_post_type( $post_id );
+
+			return ( 'page' === $post_type )
+				? [ 'page_id' => $post_id, 'serve_md_format' => 'md' ]
+				: [ 'p' => $post_id, 'serve_md_format' => 'md' ];
 		}
 
 		return $query_vars;
