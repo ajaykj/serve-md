@@ -2,4 +2,7 @@
 /README.md export-ignore
 /.gitignore export-ignore
 /.gitattributes export-ignore
-/assets/screenshots/.gitkeep export-ignore
+# WordPress.org serves banners, icons, and screenshots from SVN /assets, not the plugin package.
+/assets/banner.svg export-ignore
+/assets/icon.svg export-ignore
+/assets/screenshots export-ignore
