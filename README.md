@@ -2,7 +2,7 @@
 
 A WordPress plugin that serves clean Markdown versions of your content to AI agents and crawlers.
 
-![WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-blue) ![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777BB4) ![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green)
+![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-orange) ![WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-blue) ![Tested up to 7.2](https://img.shields.io/badge/tested%20up%20to-7.2-blue) ![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777BB4) ![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green)
 
 **[Download from WordPress.org](https://wordpress.org/plugins/serve-md/)**
 
@@ -28,12 +28,23 @@ Serve Markdown adds three access methods to your WordPress site so AI crawlers g
 
 ## Installation
 
-1. Upload the `serve-md` folder to `wp-content/plugins/`
+1. Download `serve-md.zip` from the [latest release](https://github.com/ajaykj/serve-md/releases/latest) and upload it in **Plugins > Add New > Upload Plugin**, or upload the `serve-md` folder to `wp-content/plugins/`
 2. Activate the plugin in **Plugins > Installed Plugins**
 3. Visit **Settings > Serve Markdown** to review defaults
 4. Test by appending `.md` to any published post URL
 
 ## Changelog
+
+### 1.0.1
+
+- Tested with WordPress 7.2.
+- Fixed: `.md` URLs for pages and custom post types redirected to the HTML page instead of returning Markdown.
+- Markdown served through the `Accept` header is marked uncacheable, so caches that ignore `Vary` (WordPress.com, many CDNs) can no longer serve it to browsers at the HTML URL.
+- Responses send `Vary: Accept` when content negotiation is on.
+- Jetpack share buttons, likes, and related posts are left out of the Markdown.
+- Ordered lists keep their numbering, nested lists are indented, quotes keep paragraph breaks, and captions sit on their own line.
+- Better Markdown for Details, Accordion, Tabs, Math (TeX), Playlist, File, Audio, Video, embeds, Verse, Preformatted, Buttons, and Social Icons.
+- The settings page opens on the Crawler Log tab, now the first tab.
 
 ### 1.0
 
