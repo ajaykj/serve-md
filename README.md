@@ -28,7 +28,7 @@ Serve Markdown adds three access methods to your WordPress site so AI crawlers g
 
 ## Installation
 
-1. Upload the `serve-markdown` folder to `wp-content/plugins/`
+1. Upload the `serve-md` folder to `wp-content/plugins/`
 2. Activate the plugin in **Plugins > Installed Plugins**
 3. Visit **Settings > Serve Markdown** to review defaults
 4. Test by appending `.md` to any published post URL

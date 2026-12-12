@@ -2,9 +2,9 @@
 Contributors: akumarjain
 Tags: markdown, ai, crawlers, content-negotiation, seo
 Requires at least: 6.5
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0
+Stable tag: 1.0.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -156,10 +156,25 @@ Yes. The plugin uses `WPINC` for environment detection instead of `ABSPATH`, mak
 
 == Changelog ==
 
+= 1.0.1 =
+* Tested with WordPress 7.2.
+* Ordered lists now keep their numbering (including a custom start number), and nested lists are indented.
+* Quotes keep paragraph breaks, and the citation appears on its own line.
+* Image and table captions appear on their own line below the image or table.
+* Responses send `Vary: Accept` when content negotiation is on, so caches keep the HTML and Markdown versions apart.
+* Markdown served through the Accept header is marked uncacheable, so caches that ignore `Vary` (WordPress.com, many CDNs) can no longer serve it to browsers at the HTML URL.
+* Fixed: `.md` URLs for pages and custom post types redirected to the HTML page instead of returning Markdown.
+* Jetpack share buttons, likes, and related posts are left out of the Markdown.
+* Better Markdown for more blocks: Details, Accordion, Tabs, Math (TeX), Playlist, File, Audio, Video, embeds, Verse, Preformatted, Buttons, and Social Icons.
+* The settings page now opens on the Crawler Log tab, which is also the first tab.
+
 = 1.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Fixes .md URLs for pages, stops edge caches from serving Markdown to browsers, and improves Markdown for many blocks. Tested with WordPress 7.2.
 
 = 1.0 =
 Initial release.

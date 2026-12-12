@@ -8,6 +8,8 @@
  *   - Plugin settings option
  *   - Per-post meta entries
  *   - Transients
+ *
+ * @package Serve_Markdown
  */
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {

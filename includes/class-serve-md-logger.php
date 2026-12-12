@@ -4,19 +4,32 @@
  *
  * Stores Markdown requests in a custom DB table so site owners can see
  * which AI bots are consuming their content.
+ *
+ * @package Serve_Markdown
  */
 
 if ( ! defined( 'WPINC' ) ) {
 	exit;
 }
 
+/**
+ * Logs Markdown requests from crawlers.
+ */
 final class Serve_MD_Logger {
 
+	/**
+	 * Singleton instance.
+	 *
+	 * @var self|null
+	 */
 	private static ?self $instance = null;
 
 	/** Custom table name (without prefix). */
 	const TABLE = 'serve_md_log';
 
+	/**
+	 * Get the singleton instance.
+	 */
 	public static function instance(): self {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
@@ -69,7 +82,7 @@ final class Serve_MD_Logger {
 	 * @param string $method   "url" or "header" — how the request was triggered.
 	 */
 	public function log_request( int $post_id, string $method ): void {
-		$settings = get_option( 'serve_md_settings', [] );
+		$settings = get_option( 'serve_md_settings', array() );
 		if ( empty( $settings['enable_log'] ) ) {
 			return;
 		}
@@ -83,7 +96,7 @@ final class Serve_MD_Logger {
 
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
 			$wpdb->prefix . self::TABLE,
-			[
+			array(
 				'post_id'    => $post_id,
 				'url'        => $url,
 				'user_agent' => $ua,
@@ -91,8 +104,8 @@ final class Serve_MD_Logger {
 				'method'     => $method,
 				'ip_address' => $ip,
 				'created_at' => current_time( 'mysql' ),
-			],
-			[ '%d', '%s', '%s', '%s', '%s', '%s', '%s' ]
+			),
+			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 
 		// Prune old entries beyond retention limit.
@@ -115,25 +128,28 @@ final class Serve_MD_Logger {
 
 		$table  = $wpdb->prefix . self::TABLE;
 		$where  = '';
-		$params = [];
+		$params = array();
 
-		if ( $bot !== '' ) {
+		if ( '' !== $bot ) {
 			$where    = 'WHERE bot_name = %s';
 			$params[] = $bot;
 		}
 
 		$total_sql = "SELECT COUNT(*) FROM {$table} {$where}";
-		$total     = $bot !== ''
+		$total     = '' !== $bot
 			? (int) $wpdb->get_var( $wpdb->prepare( $total_sql, ...$params ) ) // phpcs:ignore
 			: (int) $wpdb->get_var( $total_sql ); // phpcs:ignore
 
 		$offset    = max( 0, ( $page - 1 ) * $per_page );
 		$query_sql = "SELECT * FROM {$table} {$where} ORDER BY created_at DESC LIMIT %d OFFSET %d";
 
-		$query_params   = $bot !== '' ? [ ...$params, $per_page, $offset ] : [ $per_page, $offset ];
+		$query_params = '' !== $bot ? array( ...$params, $per_page, $offset ) : array( $per_page, $offset );
 		$rows           = $wpdb->get_results( $wpdb->prepare( $query_sql, ...$query_params ) ); // phpcs:ignore
 
-		return (object) [ 'rows' => $rows, 'total' => $total ];
+		return (object) array(
+			'rows'  => $rows,
+			'total' => $total,
+		);
 	}
 
 	/**
@@ -147,22 +163,27 @@ final class Serve_MD_Logger {
 		$table = $wpdb->prefix . self::TABLE;
 
 		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$today = (int) $wpdb->get_var( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			'SELECT COUNT(*) FROM %i WHERE created_at >= %s',
-			$table,
-			current_time( 'Y-m-d' ) . ' 00:00:00'
-		) );
+		$today = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE created_at >= %s',
+				$table,
+				current_time( 'Y-m-d' ) . ' 00:00:00'
+			)
+		);
 
-		$bots = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			'SELECT bot_name, COUNT(*) as cnt FROM %i GROUP BY bot_name ORDER BY cnt DESC',
-			$table
-		), ARRAY_A );
+		$bots = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				'SELECT bot_name, COUNT(*) as cnt FROM %i GROUP BY bot_name ORDER BY cnt DESC',
+				$table
+			),
+			ARRAY_A
+		);
 
-		return [
+		return array(
 			'total' => $total,
 			'today' => $today,
-			'bots'  => $bots ?: [],
-		];
+			'bots'  => ! empty( $bots ) ? $bots : array(),
+		);
 	}
 
 	/**
@@ -175,26 +196,28 @@ final class Serve_MD_Logger {
 
 	/**
 	 * Detect known AI bot from user-agent string.
+	 *
+	 * @param string $ua Raw User-Agent header.
 	 */
 	private function detect_bot_name( string $ua ): string {
-		$bots = [
-			'ClaudeBot'       => 'ClaudeBot',
-			'claude-web'      => 'ClaudeBot',
-			'GPTBot'          => 'GPTBot',
-			'ChatGPT-User'    => 'ChatGPT',
-			'OAI-SearchBot'   => 'OAI-SearchBot',
-			'Google-Extended' => 'Google AI',
-			'Googlebot'       => 'Googlebot',
-			'Bingbot'         => 'Bingbot',
-			'bingbot'         => 'Bingbot',
-			'PerplexityBot'   => 'PerplexityBot',
-			'YouBot'          => 'YouBot',
-			'CCBot'           => 'CCBot',
-			'cohere-ai'       => 'Cohere',
-			'Applebot'        => 'Applebot',
-			'Bytespider'      => 'Bytespider',
+		$bots = array(
+			'ClaudeBot'          => 'ClaudeBot',
+			'claude-web'         => 'ClaudeBot',
+			'GPTBot'             => 'GPTBot',
+			'ChatGPT-User'       => 'ChatGPT',
+			'OAI-SearchBot'      => 'OAI-SearchBot',
+			'Google-Extended'    => 'Google AI',
+			'Googlebot'          => 'Googlebot',
+			'Bingbot'            => 'Bingbot',
+			'bingbot'            => 'Bingbot',
+			'PerplexityBot'      => 'PerplexityBot',
+			'YouBot'             => 'YouBot',
+			'CCBot'              => 'CCBot',
+			'cohere-ai'          => 'Cohere',
+			'Applebot'           => 'Applebot',
+			'Bytespider'         => 'Bytespider',
 			'Meta-ExternalAgent' => 'Meta AI',
-		];
+		);
 
 		foreach ( $bots as $needle => $name ) {
 			if ( str_contains( $ua, $needle ) ) {
@@ -229,7 +252,7 @@ final class Serve_MD_Logger {
 
 		set_transient( 'serve_md_limits_guard', 1, 5 * MINUTE_IN_SECONDS );
 
-		$settings    = get_option( 'serve_md_settings', [] );
+		$settings    = get_option( 'serve_md_settings', array() );
 		$max_entries = (int) ( $settings['log_max_entries'] ?? 10000 );
 		$max_size_mb = (int) ( $settings['log_max_size_mb'] ?? 50 );
 
@@ -241,32 +264,38 @@ final class Serve_MD_Logger {
 			$count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			if ( $count > $max_entries ) {
 				$excess = $count - $max_entries;
-				$wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					'DELETE FROM %i ORDER BY created_at ASC LIMIT %d',
-					$table,
-					$excess
-				) );
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$wpdb->prepare(
+						'DELETE FROM %i ORDER BY created_at ASC LIMIT %d',
+						$table,
+						$excess
+					)
+				);
 			}
 		}
 
 		// Table size cap.
 		if ( $max_size_mb > 0 ) {
 			$max_bytes  = $max_size_mb * 1024 * 1024;
-			$data_bytes = (int) $wpdb->get_var( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				'SELECT data_length FROM information_schema.tables WHERE table_schema = %s AND table_name = %s',
-				DB_NAME,
-				$table
-			) );
+			$data_bytes = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->prepare(
+					'SELECT data_length FROM information_schema.tables WHERE table_schema = %s AND table_name = %s',
+					DB_NAME,
+					$table
+				)
+			);
 
 			if ( $data_bytes > $max_bytes ) {
 				// Delete oldest 10% of rows and re-check once.
 				$count  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$delete = max( 1, (int) ceil( $count * 0.1 ) );
-				$wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					'DELETE FROM %i ORDER BY created_at ASC LIMIT %d',
-					$table,
-					$delete
-				) );
+				$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$wpdb->prepare(
+						'DELETE FROM %i ORDER BY created_at ASC LIMIT %d',
+						$table,
+						$delete
+					)
+				);
 			}
 		}
 	}
@@ -282,8 +311,8 @@ final class Serve_MD_Logger {
 
 		set_transient( 'serve_md_prune_guard', 1, HOUR_IN_SECONDS );
 
-		$settings  = get_option( 'serve_md_settings', [] );
-		$days      = (int) ( $settings['log_retention_days'] ?? 30 );
+		$settings = get_option( 'serve_md_settings', array() );
+		$days     = (int) ( $settings['log_retention_days'] ?? 30 );
 
 		if ( $days <= 0 ) {
 			return;
@@ -291,10 +320,12 @@ final class Serve_MD_Logger {
 
 		global $wpdb;
 		$table = $wpdb->prefix . self::TABLE;
-		$wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			'DELETE FROM %i WHERE created_at < %s',
-			$table,
-			gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) )
-		) );
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE created_at < %s',
+				$table,
+				gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) )
+			)
+		);
 	}
 }
