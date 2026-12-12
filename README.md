@@ -2,7 +2,7 @@
 
 A WordPress plugin that serves clean Markdown versions of your content to AI agents and crawlers.
 
-![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-orange) ![WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-blue) ![Tested up to 7.2](https://img.shields.io/badge/tested%20up%20to-7.2-blue) ![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777BB4) ![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green)
+![Version](https://img.shields.io/wordpress/plugin/v/serve-md?label=version&color=orange) ![WordPress](https://img.shields.io/wordpress/plugin/wp-version/serve-md?label=requires%20WordPress&color=blue) ![Tested up to](https://img.shields.io/wordpress/plugin/tested/serve-md?label=WordPress&color=blue) ![PHP](https://img.shields.io/wordpress/plugin/required-php/serve-md?label=PHP&color=777BB4) ![Active installs](https://img.shields.io/wordpress/plugin/installs/serve-md?label=active%20installs&color=brightgreen) ![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-green)
 
 **[Download from WordPress.org](https://wordpress.org/plugins/serve-md/)**
 
