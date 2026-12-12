@@ -1,0 +1,5 @@
+# Excluded from git archive builds (WordPress.org SVN package and release zip).
+/README.md export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/assets/screenshots/.gitkeep export-ignore
